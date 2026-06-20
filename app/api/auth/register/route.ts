@@ -1,0 +1,49 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { authService } from '@/services/auth.service';
+import { handleError, ValidationError } from '@/lib/errors';
+import { setAuthCookies } from '@/lib/cookies';
+import { z } from 'zod';
+
+const registerSchema = z.object({
+  email: z.string().email('Invalid email format'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
+  name: z.string().min(2, 'Name must be at least 2 characters').max(255),
+  phone: z.string().min(10).optional(),
+  whatsappNumber: z.string().min(10).optional(),
+});
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const parsed = registerSchema.safeParse(body);
+
+    if (!parsed.success) {
+      const errors: Record<string, string[]> = {};
+      for (const issue of parsed.error.issues) {
+        const field = issue.path.join('.');
+        errors[field] = errors[field] || [];
+        errors[field].push(issue.message);
+      }
+      throw new ValidationError('Validation failed', errors);
+    }
+
+    const result = await authService.register(parsed.data);
+
+    const response = NextResponse.json(
+      {
+        success: true,
+        data: { user: result.user },
+        message: 'Registration successful',
+      },
+      { status: 201 }
+    );
+
+    return setAuthCookies(response, result.accessToken, result.refreshToken);
+  } catch (error) {
+    const errorResponse = handleError(error);
+    return NextResponse.json(
+      { success: false, ...errorResponse },
+      { status: errorResponse.statusCode }
+    );
+  }
+}

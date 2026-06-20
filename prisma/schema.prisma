@@ -30,6 +30,9 @@ model User {
   templates         Template[]
   media             Media[]
   designFiles       DesignFile[]
+  refreshTokens     RefreshToken[]
+  passwordResets    PasswordResetToken[]
+  emailVerifications EmailVerificationToken[]
 
   @@index([email])
   @@index([role])
@@ -38,6 +41,7 @@ model User {
 enum UserRole {
   CUSTOMER
   ADMIN
+  SUPER_ADMIN
   DESIGNER
   MANAGER
 }
@@ -315,6 +319,48 @@ model ActivityLog {
 
   @@index([userId])
   @@index([entityType])
+}
+
+model RefreshToken {
+  id                Int           @id @default(autoincrement())
+  token             String        @unique
+  userId            Int
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt         DateTime
+  revokedAt         DateTime?
+  createdAt         DateTime      @default(now())
+  userAgent         String?
+  ipAddress         String?
+
+  @@index([userId])
+  @@index([token])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id                Int           @id @default(autoincrement())
+  token             String        @unique
+  userId            Int
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt         DateTime
+  usedAt            DateTime?
+  createdAt         DateTime      @default(now())
+
+  @@index([token])
+  @@index([userId])
+}
+
+model EmailVerificationToken {
+  id                Int           @id @default(autoincrement())
+  token             String        @unique
+  userId            Int
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt         DateTime
+  usedAt            DateTime?
+  createdAt         DateTime      @default(now())
+
+  @@index([token])
+  @@index([userId])
 }
 
 model Setting {

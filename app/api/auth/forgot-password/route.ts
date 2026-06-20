@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authService } from '@/services/auth.service';
 import { handleError, ValidationError } from '@/lib/errors';
+import { checkRateLimit, RATE_LIMITS, rateLimitResponse } from '@/middleware/rate-limit';
 import { z } from 'zod';
 
 const forgotSchema = z.object({
@@ -8,6 +9,9 @@ const forgotSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  const rateCheck = checkRateLimit(request, RATE_LIMITS.passwordReset);
+  if (!rateCheck.allowed) return rateLimitResponse(rateCheck.resetAt);
+
   try {
     const body = await request.json();
     const parsed = forgotSchema.safeParse(body);

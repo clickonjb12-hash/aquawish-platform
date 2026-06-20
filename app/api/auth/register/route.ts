@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { authService } from '@/services/auth.service';
 import { handleError, ValidationError } from '@/lib/errors';
 import { setAuthCookies } from '@/lib/cookies';
+import { checkRateLimit, RATE_LIMITS, rateLimitResponse } from '@/middleware/rate-limit';
 import { z } from 'zod';
 
 const registerSchema = z.object({
@@ -13,6 +14,9 @@ const registerSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  const rateCheck = checkRateLimit(request, RATE_LIMITS.register);
+  if (!rateCheck.allowed) return rateLimitResponse(rateCheck.resetAt);
+
   try {
     const body = await request.json();
     const parsed = registerSchema.safeParse(body);

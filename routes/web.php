@@ -35,58 +35,33 @@ $router->get('/api/test', function() {
 // ============================================================================
 
 // Register
-$router->get('/register', function() {
-    echo '<h2>Customer Registration (Coming Soon)</h2>';
-});
-
-$router->post('/register', function() {
-    echo '<h2>Customer Registration Process</h2>';
-});
+$router->get('/register', 'customer/AuthController@showRegister');
+$router->post('/register', 'customer/AuthController@register');
 
 // Login
-$router->get('/login', function() {
-    echo '<h2>Customer Login (Coming Soon)</h2>';
-});
-
-$router->post('/login', function() {
-    echo '<h2>Customer Login Process</h2>';
-});
+$router->get('/login', 'customer/AuthController@showLogin');
+$router->post('/login', 'customer/AuthController@login');
 
 // Logout
-$router->get('/logout', function() {
-    Auth::logout();
-    redirect(baseUrl('/'));
-});
+$router->get('/logout', 'customer/AuthController@logout');
+
+// Forgot Password
+$router->get('/forgot-password', 'customer/AuthController@showForgot');
+$router->post('/forgot-password', 'customer/AuthController@processForgot');
 
 // ============================================================================
 // ADMIN ROUTES
 // ============================================================================
 
 // Admin login
-$router->get('/admin/login', function() {
-    echo '<h2>Admin Login (Coming Soon)</h2>';
-});
-
-$router->post('/admin/login', function() {
-    echo '<h2>Admin Login Process</h2>';
-});
+$router->get('/admin/login', 'admin/AdminAuthController@showLogin');
+$router->post('/admin/login', 'admin/AdminAuthController@login');
 
 // Admin logout
-$router->get('/admin/logout', function() {
-    Auth::logout();
-    redirect(baseUrl('/admin/login'));
-});
+$router->get('/admin/logout', 'admin/AdminAuthController@logout');
 
 // Admin dashboard
-$router->get('/admin/dashboard', function() {
-    if (!Auth::isAdmin()) {
-        redirect(baseUrl('/admin/login'));
-    }
-
-    echo '<h2>Admin Dashboard (Coming Soon)</h2>';
-    echo '<p>Admin ID: ' . Auth::adminId() . '</p>';
-    echo '<p><a href="' . baseUrl('/admin/logout') . '">Logout</a></p>';
-});
+$router->get('/admin/dashboard', 'admin/DashboardController@index');
 
 // ============================================================================
 // CATCH-ALL 404

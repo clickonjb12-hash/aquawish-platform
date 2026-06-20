@@ -65,6 +65,22 @@ $router->put('/orders/{id}', 'customer/OrderController@update');
 $router->post('/orders/{id}/cancel', 'customer/OrderController@cancel');
 
 // ============================================================================
+// ACCOUNT ROUTES
+// ============================================================================
+
+// Account dashboard
+$router->get('/account', 'customer/AccountController@dashboard');
+
+// Profile management
+$router->get('/account/profile', 'customer/AccountController@editProfile');
+$router->post('/account/profile', 'customer/AccountController@updateProfile');
+$router->post('/account/password', 'customer/AccountController@changePassword');
+
+// Notifications
+$router->get('/account/notifications', 'customer/AccountController@notifications');
+$router->post('/account/notifications/{id}/read', 'customer/AccountController@markNotificationRead');
+
+// ============================================================================
 // API ROUTES
 // ============================================================================
 

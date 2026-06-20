@@ -49,6 +49,22 @@ $router->get('/designer/editor/{id}', 'customer/DesignerController@editor');
 $router->get('/designer/editor', 'customer/DesignerController@editor');
 
 // ============================================================================
+// ORDER ROUTES
+// ============================================================================
+
+// Order listing
+$router->get('/orders', 'customer/OrderController@list');
+
+// Order creation
+$router->get('/orders/create', 'customer/OrderController@create');
+$router->post('/orders/create', 'customer/OrderController@store');
+
+// Order details
+$router->get('/orders/{id}', 'customer/OrderController@show');
+$router->put('/orders/{id}', 'customer/OrderController@update');
+$router->post('/orders/{id}/cancel', 'customer/OrderController@cancel');
+
+// ============================================================================
 // API ROUTES
 // ============================================================================
 

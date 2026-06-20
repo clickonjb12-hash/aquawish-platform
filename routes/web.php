@@ -38,6 +38,33 @@ $router->get('/admin/logout', 'admin/AdminAuthController@logout');
 $router->get('/admin/dashboard', 'admin/DashboardController@index');
 
 // ============================================================================
+// DESIGNER ROUTES
+// ============================================================================
+
+// Designer main page
+$router->get('/designer', 'customer/DesignerController@index');
+
+// Designer editor (with or without draft ID)
+$router->get('/designer/editor/{id}', 'customer/DesignerController@editor');
+$router->get('/designer/editor', 'customer/DesignerController@editor');
+
+// ============================================================================
+// API ROUTES
+// ============================================================================
+
+// Template API
+$router->get('/api/templates/{id}', 'customer/DesignerController@loadTemplate');
+
+// Draft API
+$router->post('/api/drafts/save', 'customer/DraftController@save');
+$router->get('/api/drafts/{id}', 'customer/DraftController@show');
+$router->delete('/api/drafts/{id}', 'customer/DraftController@delete');
+
+// Designer API
+$router->post('/api/designer/preview', 'customer/DesignerController@preview');
+$router->post('/api/designer/submit', 'customer/DesignerController@submitDesign');
+
+// ============================================================================
 // HOME PAGE
 // ============================================================================
 

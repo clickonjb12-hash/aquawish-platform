@@ -37,6 +37,10 @@ $router->get('/admin/logout', 'admin/AdminAuthController@logout');
 // Admin dashboard
 $router->get('/admin/dashboard', 'admin/DashboardController@index');
 
+// Admin analytics
+$router->get('/admin/analytics', 'admin/AnalyticsController@index');
+$router->post('/admin/analytics/export', 'admin/AnalyticsController@export');
+
 // Admin orders
 $router->get('/admin/orders', 'admin/OrderManagementController@index');
 $router->get('/admin/orders/{id}', 'admin/OrderManagementController@show');

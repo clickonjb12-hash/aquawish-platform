@@ -1,45 +1,44 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { templateService } from '@/services/template.service';
-import { handleError, UnauthorizedError, ValidationError, NotFoundError } from '@/lib/errors';
+import { ValidationError, NotFoundError } from '@/lib/errors';
+import { withRbac } from '@/middleware/rbac';
+import { Resource, Action } from '@/lib/permissions';
+import { AuthContext } from '@/middleware/auth';
+import { z } from 'zod';
 
-interface RouteParams {
-  params: {
-    id: string;
-  };
-}
+const duplicateSchema = z.object({
+  newName: z.string().min(1, 'newName is required'),
+});
 
-export async function POST(request: NextRequest, { params }: RouteParams) {
-  try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) throw new UnauthorizedError('User authentication required');
+async function handler(
+  request: NextRequest,
+  auth: AuthContext,
+  context?: { params: Record<string, string> }
+) {
+  const id = parseInt(context?.params?.id || '', 10);
+  if (isNaN(id)) throw new NotFoundError('Invalid template ID');
 
-    const id = parseInt(params.id, 10);
-    if (isNaN(id)) throw new NotFoundError('Invalid template ID');
+  const body = await request.json();
+  const parsed = duplicateSchema.safeParse(body);
 
-    const body = await request.json();
-    const { newName } = body;
-
-    if (!newName) throw new ValidationError('newName is required');
-
-    const duplicated = await templateService.duplicateTemplate(
-      id,
-      newName,
-      parseInt(userId, 10)
-    );
-
-    return NextResponse.json(
-      {
-        success: true,
-        data: duplicated,
-        message: 'Template duplicated successfully',
-      },
-      { status: 201 }
-    );
-  } catch (error) {
-    const errorResponse = handleError(error);
-    return NextResponse.json(
-      { success: false, ...errorResponse },
-      { status: errorResponse.statusCode }
-    );
+  if (!parsed.success) {
+    throw new ValidationError(parsed.error.errors[0].message);
   }
+
+  const duplicated = await templateService.duplicateTemplate(
+    id,
+    parsed.data.newName,
+    auth.userId
+  );
+
+  return NextResponse.json(
+    {
+      success: true,
+      data: duplicated,
+      message: 'Template duplicated successfully',
+    },
+    { status: 201 }
+  );
 }
+
+export const POST = withRbac(Resource.TEMPLATES, Action.CREATE, handler);

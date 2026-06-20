@@ -1,28 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { mediaService } from '@/services/media.service';
-import { handleError, UnauthorizedError, ValidationError } from '@/lib/errors';
+import { ValidationError } from '@/lib/errors';
+import { withRbac } from '@/middleware/rbac';
+import { Resource, Action } from '@/lib/permissions';
+import { AuthContext } from '@/middleware/auth';
 
-export async function GET(request: NextRequest) {
-  try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) throw new UnauthorizedError('User authentication required');
+async function handler(
+  request: NextRequest,
+  _auth: AuthContext,
+) {
+  const { searchParams } = new URL(request.url);
+  const orderId = searchParams.get('orderId');
 
-    const { searchParams } = new URL(request.url);
-    const orderId = searchParams.get('orderId');
+  if (!orderId) throw new ValidationError('orderId is required');
 
-    if (!orderId) throw new ValidationError('orderId is required');
+  const stats = await mediaService.getOrderMediaStats(parseInt(orderId, 10));
 
-    const stats = await mediaService.getOrderMediaStats(parseInt(orderId, 10));
-
-    return NextResponse.json({
-      success: true,
-      data: stats,
-    });
-  } catch (error) {
-    const errorResponse = handleError(error);
-    return NextResponse.json(
-      { success: false, ...errorResponse },
-      { status: errorResponse.statusCode }
-    );
-  }
+  return NextResponse.json({
+    success: true,
+    data: stats,
+  });
 }
+
+export const GET = withRbac(Resource.MEDIA, Action.READ, handler);

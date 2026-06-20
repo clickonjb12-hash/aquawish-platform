@@ -1,57 +1,46 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { mediaService } from '@/services/media.service';
-import { handleError, NotFoundError, UnauthorizedError } from '@/lib/errors';
+import { NotFoundError } from '@/lib/errors';
+import { withRbac } from '@/middleware/rbac';
+import { Resource, Action } from '@/lib/permissions';
+import { AuthContext } from '@/middleware/auth';
 
-interface RouteParams {
-  params: {
-    id: string;
-  };
+async function getHandler(
+  _request: NextRequest,
+  _auth: AuthContext,
+  context?: { params: Record<string, string> }
+) {
+  const id = parseInt(context?.params?.id || '', 10);
+  if (isNaN(id)) throw new NotFoundError('Invalid media ID');
+
+  const media = await mediaService.getById(id);
+
+  return NextResponse.json({
+    success: true,
+    data: media,
+  });
 }
 
-export async function GET(_request: NextRequest, { params }: RouteParams) {
-  try {
-    const id = parseInt(params.id, 10);
-    if (isNaN(id)) throw new NotFoundError('Invalid media ID');
+async function deleteHandler(
+  _request: NextRequest,
+  _auth: AuthContext,
+  context?: { params: Record<string, string> }
+) {
+  const id = parseInt(context?.params?.id || '', 10);
+  if (isNaN(id)) throw new NotFoundError('Invalid media ID');
 
-    const media = await mediaService.getById(id);
+  const media = await mediaService.getById(id);
+  await mediaService.deleteMedia(id);
 
-    return NextResponse.json({
-      success: true,
-      data: media,
-    });
-  } catch (error) {
-    const errorResponse = handleError(error);
-    return NextResponse.json(
-      { success: false, ...errorResponse },
-      { status: errorResponse.statusCode }
-    );
-  }
+  return NextResponse.json({
+    success: true,
+    message: 'Media deleted successfully',
+    data: {
+      id: media.id,
+      filePath: media.filePath,
+    },
+  });
 }
 
-export async function DELETE(request: NextRequest, { params }: RouteParams) {
-  try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) throw new UnauthorizedError('User authentication required');
-
-    const id = parseInt(params.id, 10);
-    if (isNaN(id)) throw new NotFoundError('Invalid media ID');
-
-    const media = await mediaService.getById(id);
-    await mediaService.deleteMedia(id);
-
-    return NextResponse.json({
-      success: true,
-      message: 'Media deleted successfully',
-      data: {
-        id: media.id,
-        filePath: media.filePath,
-      },
-    });
-  } catch (error) {
-    const errorResponse = handleError(error);
-    return NextResponse.json(
-      { success: false, ...errorResponse },
-      { status: errorResponse.statusCode }
-    );
-  }
-}
+export const GET = withRbac(Resource.MEDIA, Action.READ, getHandler);
+export const DELETE = withRbac(Resource.MEDIA, Action.DELETE, deleteHandler);

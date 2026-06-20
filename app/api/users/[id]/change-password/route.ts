@@ -1,42 +1,42 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { userService } from '@/services/user.service';
-import { handleError, UnauthorizedError, ValidationError, NotFoundError } from '@/lib/errors';
+import { ValidationError, NotFoundError } from '@/lib/errors';
+import { withAuth, AuthContext } from '@/middleware/auth';
+import { z } from 'zod';
 
-interface RouteParams {
-  params: {
-    id: string;
-  };
-}
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Current password is required'),
+  newPassword: z.string().min(8, 'New password must be at least 8 characters'),
+});
 
-export async function POST(request: NextRequest, { params }: RouteParams) {
-  try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) throw new UnauthorizedError('User authentication required');
+async function handler(
+  request: NextRequest,
+  auth: AuthContext,
+  context?: { params: Record<string, string> }
+) {
+  const id = parseInt(context?.params?.id || '', 10);
+  if (isNaN(id)) throw new NotFoundError('Invalid user ID');
 
-    const id = parseInt(params.id, 10);
-    if (isNaN(id)) throw new NotFoundError('Invalid user ID');
-
-    const body = await request.json();
-    const { currentPassword, newPassword } = body;
-
-    if (!currentPassword || !newPassword) {
-      throw new ValidationError('currentPassword and newPassword are required');
-    }
-
-    await userService.changePassword(id, {
-      currentPassword,
-      newPassword,
-    });
-
-    return NextResponse.json({
-      success: true,
-      message: 'Password changed successfully',
-    });
-  } catch (error) {
-    const errorResponse = handleError(error);
-    return NextResponse.json(
-      { success: false, ...errorResponse },
-      { status: errorResponse.statusCode }
-    );
+  if (auth.userId !== id) {
+    throw new ValidationError('You can only change your own password');
   }
+
+  const body = await request.json();
+  const parsed = changePasswordSchema.safeParse(body);
+
+  if (!parsed.success) {
+    throw new ValidationError(parsed.error.errors[0].message);
+  }
+
+  await userService.changePassword(id, {
+    currentPassword: parsed.data.currentPassword,
+    newPassword: parsed.data.newPassword,
+  });
+
+  return NextResponse.json({
+    success: true,
+    message: 'Password changed successfully',
+  });
 }
+
+export const POST = withAuth(handler);

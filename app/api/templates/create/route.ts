@@ -1,44 +1,45 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { templateService } from '@/services/template.service';
-import { handleError, ValidationError, UnauthorizedError } from '@/lib/errors';
+import { ValidationError } from '@/lib/errors';
+import { withRbac } from '@/middleware/rbac';
+import { Resource, Action } from '@/lib/permissions';
+import { AuthContext } from '@/middleware/auth';
+import { TemplateCategory } from '@/types/template';
+import { z } from 'zod';
 
-export async function POST(request: NextRequest) {
-  try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) throw new UnauthorizedError('User authentication required');
+const createTemplateSchema = z.object({
+  name: z.string().min(1, 'Name is required'),
+  category: z.string().min(1, 'Category is required'),
+  description: z.string().optional(),
+  imageUrl: z.string().optional(),
+  thumbnailUrl: z.string().optional(),
+  jsonConfig: z.string().min(1, 'jsonConfig is required'),
+});
 
-    const body = await request.json();
-    const { name, category, description, imageUrl, thumbnailUrl, jsonConfig } = body;
+async function handler(request: NextRequest, auth: AuthContext) {
+  const body = await request.json();
+  const parsed = createTemplateSchema.safeParse(body);
 
-    if (!name || !category || !jsonConfig) {
-      throw new ValidationError('Missing required fields: name, category, jsonConfig');
-    }
-
-    const template = await templateService.createTemplate(
-      {
-        name,
-        category,
-        description,
-        imageUrl,
-        thumbnailUrl,
-        jsonConfig,
-      },
-      parseInt(userId, 10)
-    );
-
-    return NextResponse.json(
-      {
-        success: true,
-        data: template,
-        message: 'Template created successfully',
-      },
-      { status: 201 }
-    );
-  } catch (error) {
-    const errorResponse = handleError(error);
-    return NextResponse.json(
-      { success: false, ...errorResponse },
-      { status: errorResponse.statusCode }
-    );
+  if (!parsed.success) {
+    throw new ValidationError(parsed.error.errors[0].message);
   }
+
+  const template = await templateService.createTemplate(
+    {
+      ...parsed.data,
+      category: parsed.data.category as TemplateCategory,
+    },
+    auth.userId
+  );
+
+  return NextResponse.json(
+    {
+      success: true,
+      data: template,
+      message: 'Template created successfully',
+    },
+    { status: 201 }
+  );
 }
+
+export const POST = withRbac(Resource.TEMPLATES, Action.CREATE, handler);

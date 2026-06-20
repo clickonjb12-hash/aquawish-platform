@@ -1,40 +1,37 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { userService } from '@/services/user.service';
-import { handleError, UnauthorizedError, ValidationError, NotFoundError } from '@/lib/errors';
+import { ValidationError, NotFoundError } from '@/lib/errors';
+import { withRbac } from '@/middleware/rbac';
+import { Resource, Action } from '@/lib/permissions';
+import { AuthContext } from '@/middleware/auth';
+import { z } from 'zod';
 
-interface RouteParams {
-  params: {
-    id: string;
-  };
-}
+const toggleSchema = z.object({
+  isActive: z.boolean({ required_error: 'isActive must be a boolean' }),
+});
 
-export async function POST(request: NextRequest, { params }: RouteParams) {
-  try {
-    const userId = request.headers.get('x-user-id');
-    if (!userId) throw new UnauthorizedError('User authentication required');
+async function handler(
+  request: NextRequest,
+  _auth: AuthContext,
+  context?: { params: Record<string, string> }
+) {
+  const id = parseInt(context?.params?.id || '', 10);
+  if (isNaN(id)) throw new NotFoundError('Invalid user ID');
 
-    const id = parseInt(params.id, 10);
-    if (isNaN(id)) throw new NotFoundError('Invalid user ID');
+  const body = await request.json();
+  const parsed = toggleSchema.safeParse(body);
 
-    const body = await request.json();
-    const { isActive } = body;
-
-    if (typeof isActive !== 'boolean') {
-      throw new ValidationError('isActive must be a boolean');
-    }
-
-    const updated = await userService.toggleUserActive(id, isActive);
-
-    return NextResponse.json({
-      success: true,
-      data: updated,
-      message: `User ${isActive ? 'activated' : 'deactivated'} successfully`,
-    });
-  } catch (error) {
-    const errorResponse = handleError(error);
-    return NextResponse.json(
-      { success: false, ...errorResponse },
-      { status: errorResponse.statusCode }
-    );
+  if (!parsed.success) {
+    throw new ValidationError(parsed.error.errors[0].message);
   }
+
+  const updated = await userService.toggleUserActive(id, parsed.data.isActive);
+
+  return NextResponse.json({
+    success: true,
+    data: updated,
+    message: `User ${parsed.data.isActive ? 'activated' : 'deactivated'} successfully`,
+  });
 }
+
+export const POST = withRbac(Resource.USERS, Action.UPDATE, handler);

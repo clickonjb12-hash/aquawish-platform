@@ -37,6 +37,15 @@ $router->get('/admin/logout', 'admin/AdminAuthController@logout');
 // Admin dashboard
 $router->get('/admin/dashboard', 'admin/DashboardController@index');
 
+// Admin orders
+$router->get('/admin/orders', 'admin/OrderManagementController@index');
+$router->get('/admin/orders/{id}', 'admin/OrderManagementController@show');
+$router->post('/admin/orders/{id}/status', 'admin/OrderManagementController@updateStatus');
+$router->post('/admin/orders/{id}/assign', 'admin/OrderManagementController@assignDesigner');
+$router->post('/admin/orders/{id}/upload', 'admin/OrderManagementController@uploadFile');
+$router->delete('/admin/orders/{id}', 'admin/OrderManagementController@delete');
+$router->post('/admin/orders/bulk-status', 'admin/OrderManagementController@bulkUpdateStatus');
+
 // ============================================================================
 // DESIGNER ROUTES
 // ============================================================================

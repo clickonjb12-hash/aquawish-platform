@@ -273,11 +273,17 @@ CREATE TABLE IF NOT EXISTS pages (
     meta_title VARCHAR(255),
     meta_description VARCHAR(255),
     is_published BOOLEAN DEFAULT FALSE,
+    published_at TIMESTAMP NULL,
+    created_by_id INT,
+    updated_by_id INT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 
+    FOREIGN KEY (created_by_id) REFERENCES admins(id) ON DELETE SET NULL,
+    FOREIGN KEY (updated_by_id) REFERENCES admins(id) ON DELETE SET NULL,
     INDEX idx_slug (slug),
-    INDEX idx_is_published (is_published)
+    INDEX idx_is_published (is_published),
+    INDEX idx_created_at (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================================
@@ -451,6 +457,14 @@ INSERT INTO users (name, email, password_hash, whatsapp_number) VALUES
 -- Link user to admin role
 INSERT INTO admins (user_id, role_id, department, is_active) VALUES
 (1, 1, 'Administration', TRUE);
+
+-- Insert default pages
+INSERT INTO pages (slug, title, content, meta_title, meta_description, is_published) VALUES
+('about', 'About AquaWish', '<h2>About Us</h2><p>AquaWish is dedicated to providing custom water bottle label design and supply services for events across Bangladesh.</p><p>With our easy-to-use design tool and professional printing services, we help make your events memorable with personalized water bottles.</p>', 'About AquaWish', 'Learn about AquaWish and our services', TRUE),
+('services', 'Our Services', '<h2>Our Services</h2><p>We provide comprehensive water bottle label design and printing services:</p><ul><li>Custom label design using our easy-to-use designer</li><li>Professional printing on premium water bottles</li><li>Multiple bottle sizes available</li><li>Fast turnaround times</li><li>Dedicated customer support</li></ul>', 'Services - AquaWish', 'Explore our complete range of services', TRUE),
+('contact', 'Contact Us', '<h2>Get in Touch</h2><p>Have questions? We''d love to hear from you!</p><p>Email: info@aquawish.com</p><p>Phone: +880 17 0000 0000</p><p>WhatsApp: +880 17 0000 0000</p><p>Address: Dhaka, Bangladesh</p>', 'Contact - AquaWish', 'Get in touch with the AquaWish team', TRUE),
+('pricing', 'Pricing', '<h2>Our Pricing</h2><p>Transparent and competitive pricing for all our services.</p><h3>Bottle Sizes</h3><ul><li>250ml - Tk. 25</li><li>500ml - Tk. 30</li><li>1000ml - Tk. 45</li></ul><h3>Services</h3><ul><li>Design Charge - Tk. 500</li><li>With Revision - Tk. 800</li><li>Rush Delivery - Tk. 300/day extra</li></ul>', 'Pricing - AquaWish', 'Check our competitive pricing', TRUE),
+('faq', 'Frequently Asked Questions', '<h2>Frequently Asked Questions</h2><h3>How long does delivery take?</h3><p>Standard delivery takes 7-10 days. Express delivery available.</p><h3>Can I make changes after approval?</h3><p>Yes, you can request revisions before printing starts.</p><h3>What payment methods do you accept?</h3><p>We accept bank transfers, bKash, Nagad, and card payments.</p>', 'FAQ - AquaWish', 'Find answers to common questions', TRUE);
 
 -- ============================================================================
 -- SUMMARY OF TABLES CREATED

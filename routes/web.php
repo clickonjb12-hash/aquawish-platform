@@ -5,32 +5,6 @@
  */
 
 // ============================================================================
-// CUSTOMER ROUTES
-// ============================================================================
-
-// Home page
-$router->get('/', function() {
-    http_response_code(200);
-    echo '<h1>Welcome to AquaWish</h1>';
-    echo '<p>Platform is operational</p>';
-    echo '<p><a href="' . baseUrl('/api/test') . '">API Test</a></p>';
-});
-
-// API Test route
-$router->get('/api/test', function() {
-    $response = [
-        'success' => true,
-        'message' => 'API is operational',
-        'platform' => 'AquaWish',
-        'version' => APP_VERSION,
-        'timestamp' => date('Y-m-d\TH:i:s\Z')
-    ];
-
-    header('Content-Type: application/json');
-    echo json_encode($response);
-});
-
-// ============================================================================
 // AUTH ROUTES (CUSTOMER)
 // ============================================================================
 
@@ -64,13 +38,15 @@ $router->get('/admin/logout', 'admin/AdminAuthController@logout');
 $router->get('/admin/dashboard', 'admin/DashboardController@index');
 
 // ============================================================================
-// CATCH-ALL 404
+// HOME PAGE
 // ============================================================================
 
-// This should be last - catch any unmatched routes
-$router->any('/{page}', function($page) {
-    http_response_code(404);
-    echo '<h1>404 - Page Not Found</h1>';
-    echo '<p>The page "' . htmlspecialchars($page) . '" does not exist.</p>';
-    echo '<p><a href="' . baseUrl('/') . '">Back to Home</a></p>';
-});
+// Home page (must be before {slug} route)
+$router->get('/', 'customer/HomeController@index');
+
+// ============================================================================
+// DYNAMIC PAGES
+// ============================================================================
+
+// Dynamic pages (like /about, /contact, /services)
+$router->get('/{slug}', 'customer/PageController@show');

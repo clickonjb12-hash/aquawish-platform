@@ -3,6 +3,7 @@ import { authService } from '@/services/auth.service';
 import { handleError, ValidationError } from '@/lib/errors';
 import { setAuthCookies } from '@/lib/cookies';
 import { checkRateLimit, RATE_LIMITS, rateLimitResponse } from '@/middleware/rate-limit';
+import { auditService } from '@/services/audit.service';
 import { z } from 'zod';
 
 const registerSchema = z.object({
@@ -32,6 +33,9 @@ export async function POST(request: NextRequest) {
     }
 
     const result = await authService.register(parsed.data);
+
+    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || undefined;
+    await auditService.logRegister(result.user.id, ip);
 
     const response = NextResponse.json(
       {

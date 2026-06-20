@@ -3,6 +3,7 @@ import { authService } from '@/services/auth.service';
 import { handleError, ValidationError } from '@/lib/errors';
 import { setAuthCookies } from '@/lib/cookies';
 import { checkRateLimit, RATE_LIMITS, rateLimitResponse } from '@/middleware/rate-limit';
+import { auditService } from '@/services/audit.service';
 import { z } from 'zod';
 
 const loginSchema = z.object({
@@ -31,6 +32,8 @@ export async function POST(request: NextRequest) {
       userAgent,
       ip
     );
+
+    await auditService.logLogin(result.user.id, ip, userAgent);
 
     const response = NextResponse.json({
       success: true,

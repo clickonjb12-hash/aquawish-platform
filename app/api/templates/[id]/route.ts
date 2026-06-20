@@ -8,7 +8,7 @@ interface RouteParams {
   };
 }
 
-export async function GET(request: NextRequest, { params }: RouteParams) {
+export async function GET(_request: NextRequest, { params }: RouteParams) {
   try {
     const id = parseInt(params.id, 10);
     if (isNaN(id)) throw new NotFoundError('Invalid template ID');
@@ -50,7 +50,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
   }
 }
 
-export async function DELETE(request: NextRequest, { params }: RouteParams) {
+export async function DELETE(_request: NextRequest, { params }: RouteParams) {
   try {
     const id = parseInt(params.id, 10);
     if (isNaN(id)) throw new NotFoundError('Invalid template ID');
